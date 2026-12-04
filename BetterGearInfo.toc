@@ -1,4 +1,4 @@
-## Interface: 120007, 120100
+## Interface: 120007, 120100, 120107
 ## Title: BetterGearInfo
 ## Title-zhCN: BetterGearInfo
 ## Notes: Character panel styling and equipped gear details for WoW Retail.

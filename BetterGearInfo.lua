@@ -242,6 +242,15 @@ end
 
 local equipmentVisualHooksInstalled = false
 
+local function GetEquipmentSlotIcon(slot)
+    if slot.GetItemButtonIconTexture then
+        local icon = slot:GetItemButtonIconTexture()
+        if icon then return icon end
+    end
+    local name = slot:GetName()
+    return slot.Icon or slot.icon or slot.IconTexture or (name and _G[name .. "IconTexture"])
+end
+
 local function SuppressEquipmentSlotBorders(slot)
     if slot.IconBorder then slot.IconBorder:SetAlpha(0) end
     -- Some inspection addons create their extra frame after the slot is skinned.
@@ -261,8 +270,7 @@ end
 
 local function RefreshEquipmentSlotVisuals(slot)
     if not slot or not slot.BetterGearInfoSkinned then return end
-    local name = slot:GetName()
-    local icon = slot.icon or slot.Icon or (name and _G[name .. "IconTexture"])
+    local icon = GetEquipmentSlotIcon(slot)
     if icon then
         -- Zoom the existing crop by 15% without changing the icon bounds.
         local crop = (1 - 0.84 / 1.15) / 2
@@ -279,11 +287,11 @@ local function RefreshEquipmentSlotVisuals(slot)
         TintBorder(slot.BetterGearInfoBorder, r, g, b)
     end
     local normal = slot:GetNormalTexture()
-    if normal then normal:SetTexture(nil) end
+    if normal and normal ~= icon then normal:SetTexture(nil) end
     local pushed = slot:GetPushedTexture()
-    if pushed then pushed:SetTexture(nil) end
+    if pushed and pushed ~= icon then pushed:SetTexture(nil) end
     local highlight = slot:GetHighlightTexture()
-    if highlight then
+    if highlight and highlight ~= icon then
         highlight:SetTexture(WHITE)
         highlight:SetVertexColor(1, 1, 1, 0.14)
         highlight:SetAllPoints()
@@ -305,13 +313,18 @@ end
 local function SkinEquipmentSlot(slot)
     if not slot or slot.BetterGearInfoSkinned then return end
     slot.BetterGearInfoSkinned = true
-    local name = slot:GetName()
-    local icon = slot.icon or slot.Icon or (name and _G[name .. "IconTexture"])
+    local icon = GetEquipmentSlotIcon(slot)
     local highlight = slot:GetHighlightTexture()
     local keep = {}
     if icon then keep[icon] = true end
     if highlight then keep[highlight] = true end
     if slot.ignoreTexture then keep[slot.ignoreTexture] = true end
+    -- Retail 12.1.7 shares this mask between the icon and the button art.
+    -- Keep the mask intact and detach it only from our square icon.
+    if slot.Mask then
+        keep[slot.Mask] = true
+        if icon and icon.RemoveMaskTexture then icon:RemoveMaskTexture(slot.Mask) end
+    end
     StripTextures(slot, keep)
     local backdrop = MakeSolid(slot, "BACKGROUND", 0.04, 0.04, 0.04, 0.94)
     backdrop:SetAllPoints()
